@@ -1,0 +1,34 @@
+{
+  "common": {
+    "brand": "Siembra Lunar",
+    "explore": "Explorar",
+    "plants": "Plantas",
+    "calendar": "Calendario",
+    "community": "Comunidad",
+    "weather": "Clima",
+    "login": "Iniciar sesión",
+    "register": "Crear cuenta",
+    "offline": "Estás sin conexión",
+    "offlineDescription": "Puedes seguir navegando por el contenido guardado."
+  },
+  "home": {
+    "eyebrow": "Cultiva con intención",
+    "title": "Siembra según la naturaleza",
+    "description": "Descubre qué sembrar, cuándo hacerlo y aprende de la experiencia de una comunidad global de cultivadores.",
+    "community": "Únete a la comunidad",
+    "explore": "Explorar plantas"
+  },
+  "moon": {
+    "label": "Fase lunar actual",
+    "today": "Hoy",
+    "illumination": "Iluminación",
+    "newMoon": "Luna nueva",
+    "waxingCrescent": "Luna creciente",
+    "firstQuarter": "Cuarto creciente",
+    "waxingGibbous": "Gibosa creciente",
+    "fullMoon": "Luna llena",
+    "waningGibbous": "Gibosa menguante",
+    "lastQuarter": "Cuarto menguante",
+    "waningCrescent": "Luna menguante"
+  }
+}

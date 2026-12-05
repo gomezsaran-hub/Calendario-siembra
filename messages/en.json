@@ -1,0 +1,34 @@
+{
+  "common": {
+    "brand": "Siembra Lunar",
+    "explore": "Explore",
+    "plants": "Plants",
+    "calendar": "Calendar",
+    "community": "Community",
+    "weather": "Weather",
+    "login": "Log in",
+    "register": "Create account",
+    "offline": "You are offline",
+    "offlineDescription": "You can keep browsing saved content."
+  },
+  "home": {
+    "eyebrow": "Grow with intention",
+    "title": "Sow with nature",
+    "description": "Discover what to plant, when to do it, and learn from the experience of a global growing community.",
+    "community": "Join the community",
+    "explore": "Explore plants"
+  },
+  "moon": {
+    "label": "Current moon phase",
+    "today": "Today",
+    "illumination": "Illumination",
+    "newMoon": "New moon",
+    "waxingCrescent": "Waxing crescent",
+    "firstQuarter": "First quarter",
+    "waxingGibbous": "Waxing gibbous",
+    "fullMoon": "Full moon",
+    "waningGibbous": "Waning gibbous",
+    "lastQuarter": "Last quarter",
+    "waningCrescent": "Waning crescent"
+  }
+}
