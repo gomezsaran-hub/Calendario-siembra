@@ -1,0 +1,21 @@
+{
+  "common": {
+    "brand": "Lunar Sow",
+    "explore": "Explore",
+    "plants": "Plants",
+    "calendar": "Calendar",
+    "community": "Community",
+    "weather": "Weather",
+    "login": "Log in",
+    "register": "Create account",
+    "offline": "You are offline",
+    "offlineDescription": "You can keep browsing saved content."
+  },
+  "home": {
+    "eyebrow": "Grow with intention",
+    "title": "Sow with nature",
+    "description": "Discover what to plant, when to do it, and learn from the experience of a global growing community.",
+    "community": "Join the community",
+    "explore": "Explore plants"
+  }
+}

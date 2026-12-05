@@ -1,0 +1,30 @@
+{
+  "name": "Siembra Lunar",
+  "short_name": "Siembra Lunar",
+  "description": "Guía comunitaria de siembra según estaciones y fases lunares.",
+  "start_url": "/es",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f4ea",
+  "theme_color": "#2f6b45",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Calendario",
+      "short_name": "Calendario",
+      "url": "/es/calendario"
+    },
+    {
+      "name": "Clima",
+      "short_name": "Clima",
+      "url": "/es/clima"
+    }
+  ]
+}
