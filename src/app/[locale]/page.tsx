@@ -1,7 +1,5 @@
 import { useTranslations } from "next-intl";
-import { LanguageSwitcher } from "@/components/language-switcher";
 import { MoonCard } from "@/components/moon-card";
-import { ThemeToggle } from "@/components/theme-toggle";
 
 export default function HomePage() {
   return (
@@ -16,10 +14,6 @@ export default function HomePage() {
         <p className="mx-auto mt-4 max-w-lg text-muted-foreground">
           <HomeDescription />
         </p>
-        <div className="my-8 flex items-center justify-center gap-3" aria-label="Preferencias">
-          <ThemeToggle />
-          <LanguageSwitcher />
-        </div>
         <MoonCard />
       </section>
     </main>

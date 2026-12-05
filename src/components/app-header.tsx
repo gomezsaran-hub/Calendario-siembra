@@ -1,14 +1,35 @@
-"use client";
-
 import { CalendarDays, House, Leaf, Users } from "lucide-react";
-import { useTranslations } from "next-intl";
-import NextLink from "next/link";
+import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { LanguageSwitcher } from "./language-switcher";
-import { ThemeToggle } from "./theme-toggle";
+import { hasSupabaseEnv } from "@/lib/supabase/env";
+import { createClient } from "@/lib/supabase/server";
+import { HeaderActions, type HeaderUser } from "./header-actions";
 
-export function AppHeader() {
-  const t = useTranslations("common");
+export async function AppHeader({ locale }: { locale: "es" | "en" }) {
+  const t = await getTranslations("common");
+  let user: HeaderUser | null = null;
+
+  if (hasSupabaseEnv()) {
+    const supabase = await createClient();
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    if (authError && authError.name !== "AuthSessionMissingError") throw authError;
+
+    if (authData.user) {
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("username, avatar_url, role")
+        .eq("id", authData.user.id)
+        .maybeSingle();
+      if (profileError) throw profileError;
+
+      user = {
+        id: authData.user.id,
+        username: profile?.username ?? authData.user.email ?? "Cultivador",
+        avatarUrl: profile?.avatar_url ?? null,
+        isAdmin: profile?.role === "admin",
+      };
+    }
+  }
 
   const links = [
     { href: "/", label: t("explore"), icon: House },
@@ -20,8 +41,8 @@ export function AppHeader() {
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
-          <Link href="/" className="flex items-center gap-2 font-serif text-xl font-bold text-primary">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
+          <Link href="/" className="flex shrink-0 items-center gap-2 font-serif text-lg font-bold text-primary sm:text-xl">
             <span className="grid size-9 place-items-center rounded-full bg-primary text-primary-foreground">
               <Leaf className="size-5" />
             </span>
@@ -38,16 +59,7 @@ export function AppHeader() {
               </Link>
             ))}
           </nav>
-          <div className="flex items-center gap-2">
-            <NextLink href="/auth/login" className="hidden rounded-full px-3 py-2 text-sm font-semibold text-muted-foreground transition hover:bg-accent hover:text-foreground sm:inline-flex">
-              {t("login")}
-            </NextLink>
-            <NextLink href="/auth/registro" className="hidden rounded-full bg-primary px-4 py-2 text-sm font-bold text-primary-foreground transition hover:opacity-90 md:inline-flex">
-              {t("register")}
-            </NextLink>
-            <LanguageSwitcher />
-            <ThemeToggle />
-          </div>
+          <HeaderActions locale={locale} initialUser={user} />
         </div>
       </header>
       <nav className="fixed inset-x-3 bottom-3 z-50 flex justify-around rounded-2xl border border-border bg-card/95 px-2 py-2 shadow-xl backdrop-blur-lg lg:hidden" aria-label="Navegación móvil">

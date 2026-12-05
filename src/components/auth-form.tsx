@@ -2,18 +2,33 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
 type AuthMode = "login" | "register" | "forgot-password";
 
-const authRedirect = "/auth/callback?next=%2Fauth%2Fwelcome";
-
-function getSafeNextPath() {
-  const nextPath = new URLSearchParams(window.location.search).get("next");
-  return nextPath?.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/es";
+function getSafeNextPath(nextPath: string | undefined, locale: "es" | "en") {
+  return nextPath?.startsWith("/") && !nextPath.startsWith("//")
+    ? nextPath
+    : `/${locale}/comunidad`;
 }
 
-export function AuthForm({ mode }: { mode: AuthMode }) {
+function getAuthRedirect(locale: "es" | "en") {
+  const callback = new URL("/auth/callback", window.location.origin);
+  callback.searchParams.set("next", `/auth/welcome?locale=${locale}`);
+  return callback.toString();
+}
+
+export function AuthForm({
+  mode,
+  locale,
+  nextPath,
+}: {
+  mode: AuthMode;
+  locale: "es" | "en";
+  nextPath?: string;
+}) {
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
@@ -42,25 +57,30 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           password,
           options: {
             data: username.trim() ? { username: username.trim() } : {},
-            emailRedirectTo: new URL(authRedirect, window.location.origin).toString(),
+            emailRedirectTo: getAuthRedirect(locale),
           },
         });
         if (authError) throw authError;
         if (data.session) {
-          window.location.assign("/auth/welcome");
+          router.refresh();
+          router.push(`/auth/welcome?locale=${locale}`);
           return;
         }
         setMessage("Revisa tu correo para confirmar el registro y continuar.");
       } else if (mode === "forgot-password") {
         const { error: authError } = await supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: new URL("/auth/callback?next=%2Fauth%2Fnueva-contrasena", window.location.origin).toString(),
+          redirectTo: new URL(
+            `/auth/callback?next=${encodeURIComponent(`/auth/nueva-contrasena?locale=${locale}`)}`,
+            window.location.origin,
+          ).toString(),
         });
         if (authError) throw authError;
         setMessage("Si la cuenta existe, recibirás un correo con los pasos para recuperar el acceso.");
       } else {
         const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
         if (authError) throw authError;
-        window.location.assign(getSafeNextPath());
+        router.refresh();
+        router.push(getSafeNextPath(nextPath, locale));
       }
     } catch (authError) {
       setError(authError instanceof Error ? authError.message : "No se pudo completar la solicitud.");
@@ -78,7 +98,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       const { error: authError } = await supabase.auth.signInWithOtp({
         email,
         options: {
-          emailRedirectTo: new URL(authRedirect, window.location.origin).toString(),
+          emailRedirectTo: getAuthRedirect(locale),
         },
       });
       if (authError) throw authError;
@@ -98,7 +118,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       const { error: authError } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: new URL(authRedirect, window.location.origin).toString(),
+          redirectTo: getAuthRedirect(locale),
         },
       });
       if (authError) throw authError;
@@ -176,9 +196,9 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       {error && <p role="alert" className="mt-4 text-sm font-semibold text-red-700">{error}</p>}
       {message && <p role="status" className="mt-4 text-sm font-semibold text-primary">{message}</p>}
       <nav className="mt-6 flex flex-wrap justify-between gap-3 text-sm font-semibold text-primary">
-        {mode !== "login" && <Link href="/auth/login">Iniciar sesión</Link>}
-        {mode !== "register" && <Link href="/auth/registro">Crear cuenta</Link>}
-        {mode === "login" && <Link href="/auth/olvide-contrasena">Olvidé mi contraseña</Link>}
+        {mode !== "login" && <Link href={`/auth/login?locale=${locale}`}>Iniciar sesión</Link>}
+        {mode !== "register" && <Link href={`/auth/registro?locale=${locale}`}>Crear cuenta</Link>}
+        {mode === "login" && <Link href={`/auth/olvide-contrasena?locale=${locale}`}>Olvidé mi contraseña</Link>}
       </nav>
     </section>
   );

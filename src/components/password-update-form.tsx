@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-export function PasswordUpdateForm() {
+export function PasswordUpdateForm({ locale }: { locale: "es" | "en" }) {
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -15,7 +15,7 @@ export function PasswordUpdateForm() {
     try {
       const { error: updateError } = await createClient().auth.updateUser({ password });
       if (updateError) throw updateError;
-      window.location.assign("/es");
+      window.location.assign(`/${locale}/comunidad`);
     } catch (updateError) {
       setError(updateError instanceof Error ? updateError.message : "No se pudo actualizar la contraseña.");
     } finally {

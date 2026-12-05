@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { ImagePicker, type ImageSelection } from "@/components/image-picker";
 import { createClient } from "@/lib/supabase/client";
 
-export function WelcomeForm() {
+export function WelcomeForm({ locale }: { locale: "es" | "en" }) {
   const [userId, setUserId] = useState<string | null>(null);
   const [username, setUsername] = useState("");
   const [countryCode, setCountryCode] = useState("");
@@ -18,7 +18,7 @@ export function WelcomeForm() {
   useEffect(() => {
     void createClient().auth.getUser().then(({ data, error: authError }) => {
       if (authError || !data.user) {
-        window.location.assign("/auth/login");
+        window.location.assign(`/auth/login?locale=${locale}`);
         return;
       }
       setUserId(data.user.id);
@@ -26,7 +26,7 @@ export function WelcomeForm() {
         typeof data.user.user_metadata.username === "string" ? data.user.user_metadata.username : "",
       );
     });
-  }, []);
+  }, [locale]);
 
   async function saveProfile(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -65,7 +65,7 @@ export function WelcomeForm() {
         })
         .eq("id", userId);
       if (updateError) throw updateError;
-      window.location.assign("/es");
+      window.location.assign(`/${locale}/comunidad`);
     } catch (updateError) {
       setError(updateError instanceof Error ? updateError.message : "No se pudo guardar el perfil.");
     } finally {

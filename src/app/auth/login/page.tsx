@@ -1,9 +1,9 @@
-import { AuthForm } from "@/components/auth-form";
+import { AuthEntryPage } from "@/components/auth-entry-page";
 
-export default function LoginPage() {
-  return (
-    <main className="grid min-h-[calc(100vh-4rem)] place-items-center px-4 py-12">
-      <AuthForm mode="login" />
-    </main>
-  );
+export default function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ locale?: string; next?: string }>;
+}) {
+  return <AuthEntryPage mode="login" searchParams={searchParams} />;
 }

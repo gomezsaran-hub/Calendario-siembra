@@ -5,6 +5,8 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { AppHeader } from "@/components/app-header";
 import { routing } from "@/i18n/routing";
 
+export const dynamic = "force-dynamic";
+
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
@@ -25,7 +27,7 @@ export default async function LocaleLayout({
     <div lang={locale} className="min-h-screen">
       <NextIntlClientProvider messages={messages}>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-          <AppHeader />
+          <AppHeader locale={locale === "en" ? "en" : "es"} />
           {children}
         </ThemeProvider>
       </NextIntlClientProvider>

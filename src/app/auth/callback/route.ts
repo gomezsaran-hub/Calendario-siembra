@@ -28,14 +28,16 @@ export async function GET(request: NextRequest) {
   const { data: authData, error: userError } = await supabase.auth.getUser();
   if (userError) throw userError;
   let finalDestination = destination;
-  if (authData.user && new URL(destination, request.url).pathname === "/auth/welcome") {
+  const destinationUrl = new URL(destination, request.url);
+  const locale = destinationUrl.searchParams.get("locale") === "en" ? "en" : "es";
+  if (authData.user && destinationUrl.pathname === "/auth/welcome") {
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
       .select("onboarding_completed_at")
       .eq("id", authData.user.id)
       .maybeSingle();
     if (profileError) throw profileError;
-    if (profile?.onboarding_completed_at) finalDestination = "/es";
+    if (profile?.onboarding_completed_at) finalDestination = `/${locale}/comunidad`;
   }
 
   return NextResponse.redirect(new URL(finalDestination, request.url));
