@@ -1,16 +1,30 @@
 "use client";
 
 import { useLocale } from "next-intl";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "@/i18n/navigation";
 
 export function LanguageSwitcher() {
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [localeToRefresh, setLocaleToRefresh] = useState<"es" | "en" | null>(null);
 
   function changeLocale(nextLocale: "es" | "en") {
-    router.replace(pathname, { locale: nextLocale });
+    if (nextLocale === locale) return;
+    const query = searchParams.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { locale: nextLocale });
+    setLocaleToRefresh(nextLocale);
   }
+
+  useEffect(() => {
+    if (localeToRefresh === locale) {
+      router.refresh();
+      setLocaleToRefresh(null);
+    }
+  }, [locale, localeToRefresh, router]);
 
   return (
     <div className="flex rounded-full border border-border bg-card p-1" aria-label="Idioma">
