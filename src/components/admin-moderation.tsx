@@ -1,0 +1,198 @@
+"use client";
+
+import { useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import type {
+  ContentStatus,
+  ExperienceRow,
+  MediaRow,
+  ProfileRow,
+  ReportRow,
+  UserRole,
+} from "@/types/database";
+
+interface AdminModerationProps {
+  experiences: Pick<ExperienceRow, "id" | "title" | "created_at">[];
+  media: Pick<MediaRow, "id" | "url" | "alt_text" | "created_at">[];
+  reports: Pick<ReportRow, "id" | "reason" | "target_type" | "target_id" | "created_at">[];
+  users: Pick<ProfileRow, "id" | "username" | "role">[];
+  canManageUsers: boolean;
+}
+
+export function AdminModeration({ experiences, media, reports, users, canManageUsers }: AdminModerationProps) {
+  const [pendingAction, setPendingAction] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [experienceRows, setExperienceRows] = useState(experiences);
+  const [mediaRows, setMediaRows] = useState(media);
+  const [reportRows, setReportRows] = useState(reports);
+  const [userRows, setUserRows] = useState(users);
+
+  async function moderateExperience(id: string, status: ContentStatus) {
+    setPendingAction(id);
+    setError(null);
+    try {
+      const { error: updateError } = await createClient()
+        .from("experiences")
+        .update({ status })
+        .eq("id", id);
+      if (updateError) throw updateError;
+      setExperienceRows((items) => items.filter((item) => item.id !== id));
+      setNotice("Moderación registrada.");
+    } catch (actionError) {
+      setError(actionError instanceof Error ? actionError.message : "No se pudo moderar la publicación.");
+    } finally {
+      setPendingAction(null);
+    }
+  }
+
+  async function moderateMedia(id: string, status: ContentStatus) {
+    setPendingAction(id);
+    setError(null);
+    try {
+      const { error: updateError } = await createClient()
+        .from("media")
+        .update({ status })
+        .eq("id", id);
+      if (updateError) throw updateError;
+      setMediaRows((items) => items.filter((item) => item.id !== id));
+      setNotice("Estado de imagen actualizado.");
+    } catch (actionError) {
+      setError(actionError instanceof Error ? actionError.message : "No se pudo moderar la imagen.");
+    } finally {
+      setPendingAction(null);
+    }
+  }
+
+  async function resolveReport(id: string, status: "resolved" | "dismissed") {
+    setPendingAction(id);
+    setError(null);
+    try {
+      const client = createClient();
+      const { data: authData, error: authError } = await client.auth.getUser();
+      if (authError) throw authError;
+      if (!authData.user) throw new Error("La sesión de administrador expiró.");
+      const { error: updateError } = await client
+        .from("reports")
+        .update({ status, resolved_by: authData.user.id, resolved_at: new Date().toISOString() })
+        .eq("id", id);
+      if (updateError) throw updateError;
+      setReportRows((items) => items.filter((item) => item.id !== id));
+      setNotice("Reporte resuelto.");
+    } catch (actionError) {
+      setError(actionError instanceof Error ? actionError.message : "No se pudo actualizar el reporte.");
+    } finally {
+      setPendingAction(null);
+    }
+  }
+
+  async function changeRole(id: string, role: UserRole) {
+    setPendingAction(id);
+    setError(null);
+    try {
+      const { error: updateError } = await createClient()
+        .from("profiles")
+        .update({ role })
+        .eq("id", id);
+      if (updateError) throw updateError;
+      setUserRows((items) => items.map((item) => item.id === id ? { ...item, role } : item));
+      setNotice("Rol actualizado y registrado en auditoría.");
+    } catch (actionError) {
+      setError(actionError instanceof Error ? actionError.message : "No se pudo cambiar el rol.");
+    } finally {
+      setPendingAction(null);
+    }
+  }
+
+  async function deleteUser(id: string) {
+    if (!window.confirm("¿Eliminar de forma permanente la cuenta y sus datos?")) return;
+    setPendingAction(id);
+    setError(null);
+    try {
+      const response = await fetch(`/api/admin/users/${id}`, { method: "DELETE" });
+      const result = (await response.json()) as { error?: string };
+      if (!response.ok) throw new Error(result.error ?? "No se pudo eliminar la cuenta.");
+      setUserRows((items) => items.filter((item) => item.id !== id));
+      setNotice("Cuenta eliminada y acción auditada.");
+    } catch (actionError) {
+      setError(actionError instanceof Error ? actionError.message : "No se pudo eliminar la cuenta.");
+    } finally {
+      setPendingAction(null);
+    }
+  }
+
+  return (
+    <div className="space-y-8">
+      {error && <p role="alert" className="rounded-xl bg-red-100 p-3 text-sm font-semibold text-red-900">{error}</p>}
+      {notice && <p role="status" className="rounded-xl bg-accent p-3 text-sm font-semibold">{notice}</p>}
+
+      <section>
+        <h2 className="font-serif text-2xl font-bold">Experiencias pendientes ({experienceRows.length})</h2>
+        <ul className="mt-3 space-y-3">
+          {experienceRows.map((item) => (
+            <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
+              <span className="font-semibold">{item.title}</span>
+              <div className="flex gap-2">
+                <button disabled={pendingAction === item.id} onClick={() => void moderateExperience(item.id, "approved")} className="rounded-full bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">Aprobar</button>
+                <button disabled={pendingAction === item.id} onClick={() => void moderateExperience(item.id, "rejected")} className="rounded-full border border-border px-4 py-2 text-sm font-semibold">Rechazar</button>
+              </div>
+            </li>
+          ))}
+          {experienceRows.length === 0 && <li className="text-sm text-muted-foreground">Sin publicaciones pendientes.</li>}
+        </ul>
+      </section>
+
+      <section>
+        <h2 className="font-serif text-2xl font-bold">Imágenes pendientes ({mediaRows.length})</h2>
+        <ul className="mt-3 space-y-3">
+          {mediaRows.map((item) => (
+            <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
+              <a href={item.url} target="_blank" rel="noreferrer" className="max-w-sm truncate text-sm underline">{item.alt_text || item.url}</a>
+              <div className="flex gap-2">
+                <button disabled={pendingAction === item.id} onClick={() => void moderateMedia(item.id, "approved")} className="rounded-full bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">Aprobar</button>
+                <button disabled={pendingAction === item.id} onClick={() => void moderateMedia(item.id, "hidden")} className="rounded-full border border-border px-4 py-2 text-sm font-semibold">Ocultar</button>
+              </div>
+            </li>
+          ))}
+          {mediaRows.length === 0 && <li className="text-sm text-muted-foreground">Sin imágenes pendientes.</li>}
+        </ul>
+      </section>
+
+      <section>
+        <h2 className="font-serif text-2xl font-bold">Reportes pendientes ({reportRows.length})</h2>
+        <ul className="mt-3 space-y-3">
+          {reportRows.map((item) => (
+            <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
+              <span className="text-sm"><strong>{item.target_type}</strong>: {item.reason}</span>
+              <div className="flex gap-2">
+                {item.target_type === "media" && (
+                  <button disabled={pendingAction === item.target_id} onClick={() => void moderateMedia(item.target_id, "hidden")} className="rounded-full border border-red-300 px-4 py-2 text-sm font-semibold text-red-800">Ocultar imagen</button>
+                )}
+                <button disabled={pendingAction === item.id} onClick={() => void resolveReport(item.id, "resolved")} className="rounded-full bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">Resolver</button>
+                <button disabled={pendingAction === item.id} onClick={() => void resolveReport(item.id, "dismissed")} className="rounded-full border border-border px-4 py-2 text-sm font-semibold">Descartar</button>
+              </div>
+            </li>
+          ))}
+          {reportRows.length === 0 && <li className="text-sm text-muted-foreground">Sin reportes pendientes.</li>}
+        </ul>
+      </section>
+
+      {canManageUsers && <section>
+        <h2 className="font-serif text-2xl font-bold">Roles y cuentas ({userRows.length})</h2>
+        <ul className="mt-3 space-y-3">
+          {userRows.map((item) => (
+            <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
+              <span className="font-semibold">{item.username}</span>
+              <div className="flex items-center gap-2">
+                <select aria-label={`Rol para ${item.username}`} value={item.role} disabled={pendingAction === item.id} onChange={(event) => void changeRole(item.id, event.target.value as UserRole)} className="h-10 rounded-xl border border-border bg-background px-2">
+                  <option value="user">Usuario</option><option value="moderator">Moderador</option><option value="admin">Admin</option>
+                </select>
+                <button disabled={pendingAction === item.id} onClick={() => void deleteUser(item.id)} className="rounded-full border border-red-300 px-3 py-2 text-sm font-semibold text-red-800">Eliminar cuenta</button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>}
+    </div>
+  );
+}

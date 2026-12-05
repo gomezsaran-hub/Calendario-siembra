@@ -2,6 +2,7 @@
 
 import { CalendarDays, House, Leaf, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
+import NextLink from "next/link";
 import { Link } from "@/i18n/navigation";
 import { LanguageSwitcher } from "./language-switcher";
 import { ThemeToggle } from "./theme-toggle";
@@ -38,6 +39,12 @@ export function AppHeader() {
             ))}
           </nav>
           <div className="flex items-center gap-2">
+            <NextLink href="/auth/login" className="hidden rounded-full px-3 py-2 text-sm font-semibold text-muted-foreground transition hover:bg-accent hover:text-foreground sm:inline-flex">
+              {t("login")}
+            </NextLink>
+            <NextLink href="/auth/registro" className="hidden rounded-full bg-primary px-4 py-2 text-sm font-bold text-primary-foreground transition hover:opacity-90 md:inline-flex">
+              {t("register")}
+            </NextLink>
             <LanguageSwitcher />
             <ThemeToggle />
           </div>
