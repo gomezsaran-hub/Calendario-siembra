@@ -1,6 +1,6 @@
 {
   "common": {
-    "brand": "Lunar Sow",
+    "brand": "Siembra Lunar",
     "explore": "Explore",
     "plants": "Plants",
     "calendar": "Calendar",
@@ -17,5 +17,18 @@
     "description": "Discover what to plant, when to do it, and learn from the experience of a global growing community.",
     "community": "Join the community",
     "explore": "Explore plants"
+  },
+  "moon": {
+    "label": "Current moon phase",
+    "today": "Today",
+    "illumination": "Illumination",
+    "newMoon": "New moon",
+    "waxingCrescent": "Waxing crescent",
+    "firstQuarter": "First quarter",
+    "waxingGibbous": "Waxing gibbous",
+    "fullMoon": "Full moon",
+    "waningGibbous": "Waning gibbous",
+    "lastQuarter": "Last quarter",
+    "waningCrescent": "Waning crescent"
   }
 }

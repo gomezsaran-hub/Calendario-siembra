@@ -17,5 +17,18 @@
     "description": "Descubre qué sembrar, cuándo hacerlo y aprende de la experiencia de una comunidad global de cultivadores.",
     "community": "Únete a la comunidad",
     "explore": "Explorar plantas"
+  },
+  "moon": {
+    "label": "Fase lunar actual",
+    "today": "Hoy",
+    "illumination": "Iluminación",
+    "newMoon": "Luna nueva",
+    "waxingCrescent": "Luna creciente",
+    "firstQuarter": "Cuarto creciente",
+    "waxingGibbous": "Gibosa creciente",
+    "fullMoon": "Luna llena",
+    "waningGibbous": "Gibosa menguante",
+    "lastQuarter": "Cuarto menguante",
+    "waningCrescent": "Luna menguante"
   }
 }
