@@ -4,11 +4,13 @@ import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { z } from "zod";
+import { Link } from "@/i18n/navigation";
 import { getCurrentMoonPhase } from "@/lib/moon";
 import { useLocation } from "./location-provider";
 
 const recommendationSchema = z.object({
   id: z.string(),
+  slug: z.string(),
   common_name: z.string(),
   type: z.string(),
   image_url: z.string().nullable(),
@@ -40,6 +42,7 @@ const phaseKeys: Record<string, string> = {
 
 export function WeeklyPlantSuggestions() {
   const t = useTranslations("suggestions");
+  const tCatalog = useTranslations("plantCatalog");
   const locale = useLocale();
   const { location, weather } = useLocation();
   const [recommendations, setRecommendations] = useState<
@@ -50,6 +53,7 @@ export function WeeklyPlantSuggestions() {
   const [weatherRisk, setWeatherRisk] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [surprise, setSurprise] = useState<z.infer<typeof recommendationSchema> | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -131,8 +135,27 @@ export function WeeklyPlantSuggestions() {
               : t("globalContext")}
           </p>
         </div>
-        {weatherRisk && <p className="max-w-sm text-sm text-amber-800 dark:text-amber-200">{t("weatherCaution")}</p>}
+        <div className="flex flex-wrap items-center gap-3">
+          {weatherRisk && <p className="max-w-sm text-sm text-amber-800 dark:text-amber-200">{t("weatherCaution")}</p>}
+          <button
+            type="button"
+            disabled={recommendations.length === 0}
+            onClick={() => setSurprise(recommendations[Math.floor(Math.random() * recommendations.length)] ?? null)}
+            className="min-h-10 rounded-full border border-primary px-4 py-2 text-sm font-bold text-primary disabled:opacity-50"
+          >
+            {tCatalog("surprise")}
+          </button>
+        </div>
       </div>
+      {surprise && (
+        <div className="mt-4 rounded-2xl bg-accent/70 p-4" role="status">
+          <p className="font-semibold">{tCatalog("surpriseLine", { plant: surprise.common_name })}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{tCatalog("surpriseTip")}</p>
+          <Link href={`/plantas/${surprise.slug}`} className="mt-2 inline-block font-bold text-primary underline">
+            {surprise.common_name}
+          </Link>
+        </div>
+      )}
 
       {loading ? (
         <ul className="mt-6 grid min-h-[20rem] gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-hidden="true">
@@ -171,7 +194,11 @@ export function WeeklyPlantSuggestions() {
                   className="aspect-[4/3] w-full bg-accent object-cover"
                 />
                 <div className="p-4">
-                  <h3 className="font-serif text-xl font-bold">{plant.common_name}</h3>
+                  <h3 className="font-serif text-xl font-bold">
+                    <Link href={`/plantas/${plant.slug}`} className="underline-offset-4 hover:underline">
+                      {plant.common_name}
+                    </Link>
+                  </h3>
                   <p className="mt-1 text-sm capitalize text-muted-foreground">
                     {t(`types.${plant.type}`)}
                   </p>

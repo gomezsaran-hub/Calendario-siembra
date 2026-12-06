@@ -14,13 +14,19 @@ const experienceSchema = z.object({
   result: z.enum(["success", "average", "failure"]),
 });
 
-export function ExperienceForm() {
+export function ExperienceForm({
+  initialPlantId = "",
+  initialSownAt = "",
+}: {
+  initialPlantId?: string;
+  initialSownAt?: string;
+} = {}) {
   const [plants, setPlants] = useState<Pick<PlantRow, "id" | "common_name">[]>([]);
   const [photos, setPhotos] = useState<Array<ImageSelection | null>>([null, null, null]);
-  const [plantId, setPlantId] = useState("");
+  const [plantId, setPlantId] = useState(initialPlantId);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
-  const [sownAt, setSownAt] = useState("");
+  const [sownAt, setSownAt] = useState(initialSownAt);
   const [result, setResult] = useState<"success" | "average" | "failure">("success");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);

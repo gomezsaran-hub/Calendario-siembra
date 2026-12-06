@@ -90,6 +90,21 @@ Los buckets `avatars`, `experience-photos` y `plant-images` son públicos para l
 
 - La migración `supabase/migrations/20261205023200_phase3_location_and_public_metrics.sql` agrega los datos de ubicación y RPCs que devuelven únicamente contadores y vistas previas limitadas a experiencias aprobadas. El service worker usa NetworkFirst para HTML, NetworkOnly para las demás APIs/RSC y caché de 10 minutos únicamente para el clima.
 
+## Fase 4: catálogo y calendarios
+
+- `/es/plantas` y `/en/plantas` muestran el catálogo aprobado con búsqueda sin tildes, filtros combinables, orden por temporada o popularidad y carga progresiva. Cada ficha `/{locale}/plantas/{slug}` incluye datos de cultivo, ventanas mensuales, compañeras, plagas, consejos, experiencias aprobadas y metadatos Open Graph.
+- Las personas con sesión pueden proponer una planta nueva o una edición desde `/{locale}/plantas/proponer`. Las propuestas permanecen pendientes y se revisan en `/{locale}/moderacion`; la migración agrega RLS y una función de revisión restringida a moderadores.
+- El calendario general muestra fases lunares y cultivos en temporada. El calendario personal permite crear, editar, borrar y completar labores, asociarlas a plantas, repetirlas cada N días y exportarlas como `.ics`. Los recordatorios usan la Notification API local y solo se ejecutan mientras el calendario está abierto; Web Push no está configurado.
+- La lógica de temporada y fase lunar está en `src/lib/sowing.ts` y `src/lib/moon-rules.ts`, con pruebas Vitest. Las recomendaciones lunares son una tradición agrícola, no una garantía.
+- Aplica la migración nueva en el proyecto vinculado:
+
+  ```bash
+  npx supabase db push --remote
+  ```
+
+- Después de ejecutar `supabase/seed.sql`, ejecuta también `supabase/seed_phase4.sql` desde **SQL Editor** para agregar 40 cultivos internacionales y sus regiones/relaciones de forma idempotente. El catálogo queda con al menos 90 plantas si ya se cargó el seed base.
+- Para comprobarlo manualmente, visita `/es/plantas` y `/en/plantas`, busca con y sin tildes, combina filtros, abre una ficha y envía una propuesta. Con una cuenta, crea/edita/completa eventos, activa recordatorios, exporta el `.ics` y verifica que una cuenta común no pueda revisar propuestas ajenas ni abrir `/{locale}/moderacion`.
+
 ## PWA
 
 El service worker se desactiva en desarrollo. Para probar instalación y comportamiento de producción:
