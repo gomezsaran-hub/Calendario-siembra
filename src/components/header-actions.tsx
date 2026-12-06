@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { CommunityNotifications } from "@/components/community-notifications";
 import { Link } from "@/i18n/navigation";
 import { LanguageSwitcher } from "./language-switcher";
 import { ThemeToggle } from "./theme-toggle";
@@ -111,6 +112,8 @@ export function HeaderActions({
           </details>
         </div>
       ) : (
+        <>
+        <CommunityNotifications />
         <details className="group relative">
           <summary className="flex max-w-28 cursor-pointer list-none items-center gap-1.5 rounded-full border border-border bg-card py-1 pl-1 pr-2 text-xs font-semibold marker:hidden sm:max-w-44 sm:gap-2 sm:pr-3 sm:text-sm">
             {user.avatarUrl ? (
@@ -136,6 +139,7 @@ export function HeaderActions({
             </button>
           </div>
         </details>
+        </>
       )}
       <LanguageSwitcher />
       <ThemeToggle />

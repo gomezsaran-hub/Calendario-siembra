@@ -87,7 +87,7 @@ export default async function PlantPage({ params }: { params: RouteParams }) {
   if (!plant) notFound();
 
   const supabase = await createClient();
-  const [regionsResult, companionLinksResult, tipsResult, experiencesResult] =
+  const [regionsResult, companionLinksResult, tipsResult, experiencesResult, moonStatsResult] =
     await Promise.all([
       supabase
         .from("plant_regions")
@@ -112,11 +112,13 @@ export default async function PlantPage({ params }: { params: RouteParams }) {
         .eq("status", "approved")
         .order("created_at", { ascending: false })
         .limit(12),
+      supabase.rpc("get_public_plant_moon_stats", { p_plant_id: plant.id }),
     ]);
   if (regionsResult.error) throw regionsResult.error;
   if (companionLinksResult.error) throw companionLinksResult.error;
   if (tipsResult.error) throw tipsResult.error;
   if (experiencesResult.error) throw experiencesResult.error;
+  if (moonStatsResult.error) throw moonStatsResult.error;
 
   const companionIds = companionLinksResult.data.map((item) => item.companion_id);
   const companionMap = new Map<string, PlantCompanionRow["relation"]>(
@@ -134,9 +136,10 @@ export default async function PlantPage({ params }: { params: RouteParams }) {
   let isFavorite = false;
   if (session.userId) {
     const { data, error } = await supabase
-      .from("plant_favorites")
+      .from("favorites")
       .select("id")
       .eq("user_id", session.userId)
+      .eq("entity_type", "plant")
       .eq("plant_id", plant.id)
       .maybeSingle();
     if (error) throw error;
@@ -170,6 +173,7 @@ export default async function PlantPage({ params }: { params: RouteParams }) {
         companions={companions}
         tips={tips}
         experiences={experiences}
+        phaseStats={moonStatsResult.data}
         userId={session.userId}
         isFavorite={isFavorite}
       />

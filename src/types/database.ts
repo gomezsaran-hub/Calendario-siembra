@@ -110,6 +110,9 @@ export interface ExperienceRow {
   region: string | null;
   result: "success" | "average" | "failure";
   tips: string | null;
+  moderation_note: string | null;
+  media_revision: number;
+  search_text: string;
   status: ContentStatus;
   created_at: string;
   updated_at: string;
@@ -121,8 +124,10 @@ export interface CommentRow {
   user_id: string;
   body: string;
   status: ContentStatus;
+  parent_id: string | null;
   created_at: string;
   updated_at: string;
+  edited_at: string | null;
 }
 
 export interface ReactionRow {
@@ -136,8 +141,10 @@ export interface ReactionRow {
 
 export interface FavoriteRow {
   id: string;
-  experience_id: string;
+  experience_id: string | null;
   user_id: string;
+  entity_type: "experience" | "plant";
+  plant_id: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -148,10 +155,78 @@ export interface ReportRow {
   target_type: "experience" | "comment" | "media" | "plant";
   target_id: string;
   reason: string;
+  reason_code: "spam" | "harassment" | "misinformation" | "copyright" | "inappropriate" | "other";
+  note: string | null;
   status: "pending" | "resolved" | "dismissed";
   resolved_by: string | null;
   resolved_at: string | null;
   created_at: string;
+  updated_at: string;
+}
+
+export interface NotificationRow {
+  id: string;
+  user_id: string;
+  actor_id: string | null;
+  notification_type:
+    | "comment"
+    | "reaction_helpful"
+    | "reaction_try"
+    | "experience_approved"
+    | "experience_rejected"
+    | "experience_hidden"
+    | "comment_hidden"
+    | "media_hidden";
+  entity_type: "experience" | "comment";
+  entity_id: string;
+  dedupe_key: string;
+  created_at: string;
+  read_at: string | null;
+}
+
+export interface CommunityExperienceRow {
+  id: string;
+  user_id: string;
+  username: string | null;
+  avatar_url: string | null;
+  avatar_alt_text: string | null;
+  plant_id: string;
+  plant_slug: string;
+  plant_name: string;
+  plant_type: string;
+  title: string;
+  body: string;
+  sown_at: string;
+  result: ExperienceRow["result"];
+  moon_phase_at_sowing: string | null;
+  moon_illumination: number | null;
+  country_code: string | null;
+  region: string | null;
+  created_at: string;
+  image_url: string | null;
+  image_alt_text: string | null;
+  image_attribution: string | null;
+  helpful_count: number;
+  try_count: number;
+  comment_count: number;
+}
+
+export interface CommunityCommentRow {
+  id: string;
+  experience_id: string;
+  user_id: string;
+  username: string | null;
+  avatar_url: string | null;
+  body: string | null;
+  status: ContentStatus;
+  parent_id: string | null;
+  created_at: string;
+  edited_at: string | null;
+}
+
+export interface CommunitySettingsRow {
+  setting_key: string;
+  setting_value: number;
   updated_at: string;
 }
 
@@ -284,6 +359,8 @@ export interface Database {
       reactions: Table<ReactionRow>;
       favorites: Table<FavoriteRow>;
       reports: Table<ReportRow>;
+      notifications: Table<NotificationRow>;
+      community_settings: Table<CommunitySettingsRow>;
       personal_calendar_events: Table<CalendarEventRow>;
       tips: Table<TipRow>;
       proverbs: Table<ProverbRow>;
@@ -328,6 +405,60 @@ export interface Database {
       get_public_plant_experience_counts: {
         Args: Record<string, never>;
         Returns: { plant_id: string; experience_count: number }[];
+      };
+      normalize_community_search: {
+        Args: { input_text: string };
+        Returns: string;
+      };
+      save_community_experience: {
+        Args: {
+          p_experience_id: string | null;
+          p_plant_id: string;
+          p_title: string;
+          p_body: string;
+          p_sown_at: string;
+          p_result: ExperienceRow["result"];
+          p_tips: string | null;
+          p_country_code: string | null;
+          p_region: string | null;
+          p_media: Json;
+        };
+        Returns: string;
+      };
+      get_community_feed: {
+        Args: {
+          p_limit?: number;
+          p_offset?: number;
+          p_sort?: string;
+          p_plant_id?: string | null;
+          p_plant_type?: string | null;
+          p_season?: string | null;
+          p_hemisphere?: string;
+          p_phase?: string | null;
+          p_country_code?: string | null;
+          p_climate?: string | null;
+          p_result?: string | null;
+          p_near_country?: string | null;
+          p_favorites_only?: boolean;
+          p_search?: string | null;
+        };
+        Returns: CommunityExperienceRow[];
+      };
+      get_experience_comments: {
+        Args: { p_experience_id: string; p_offset?: number; p_limit?: number };
+        Returns: CommunityCommentRow[];
+      };
+      get_experience_interaction_counts: {
+        Args: { p_experience_id: string };
+        Returns: { helpful_count: number; try_count: number; comment_count: number }[];
+      };
+      get_public_plant_moon_stats: {
+        Args: { p_plant_id: string };
+        Returns: {
+          moon_phase_at_sowing: string;
+          total_count: number;
+          success_count: number;
+        }[];
       };
       review_plant_edit_proposal: {
         Args: { p_proposal_id: string; p_approve: boolean };

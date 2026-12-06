@@ -1,18 +1,27 @@
 import { AdminModeration } from "@/components/admin-moderation";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-export default function ModerationPage() {
-  return <ModerationDashboard />;
+export default async function ModerationPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  return <ModerationDashboard locale={locale} />;
 }
 
-async function ModerationDashboard() {
-  const supabase = await createClient();
+async function ModerationDashboard({ locale }: { locale: string }) {
+  const [supabase, t] = await Promise.all([
+    createClient(),
+    getTranslations({ locale, namespace: "communityModeration" }),
+  ]);
   const [experiencesResult, mediaResult, reportsResult, plantProposalsResult, pendingPlantsResult] = await Promise.all([
     supabase.from("experiences").select("id, title, created_at").eq("status", "pending").order("created_at").limit(30),
     supabase.from("media").select("id, url, alt_text, created_at").eq("status", "pending").order("created_at").limit(30),
-    supabase.from("reports").select("id, reason, target_type, target_id, created_at").eq("status", "pending").order("created_at").limit(30),
+    supabase.from("reports").select("id, reason, note, target_type, target_id, created_at").eq("status", "pending").order("created_at").limit(30),
     supabase.from("plant_edit_proposals").select("id, plant_id, proposed_changes, note, created_at").eq("status", "pending").order("created_at").limit(30),
     supabase.from("plants").select("id, common_name, scientific_name, type, description, created_at").eq("status", "pending").order("created_at").limit(30),
   ]);
@@ -45,8 +54,8 @@ async function ModerationDashboard() {
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-12 pb-28 sm:px-6 lg:pb-12">
-      <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">Moderación</p>
-      <h1 className="mt-2 font-serif text-4xl font-bold">Publicaciones e imágenes</h1>
+      <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">{t("title")}</p>
+      <h1 className="mt-2 font-serif text-4xl font-bold">{t("contentTitle")}</h1>
       <div className="mt-8">
         <AdminModeration
           experiences={experiencesResult.data}
