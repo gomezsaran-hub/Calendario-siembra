@@ -9,14 +9,39 @@ export default function ModerationPage() {
 
 async function ModerationDashboard() {
   const supabase = await createClient();
-  const [experiencesResult, mediaResult, reportsResult] = await Promise.all([
+  const [experiencesResult, mediaResult, reportsResult, plantProposalsResult, pendingPlantsResult] = await Promise.all([
     supabase.from("experiences").select("id, title, created_at").eq("status", "pending").order("created_at").limit(30),
     supabase.from("media").select("id, url, alt_text, created_at").eq("status", "pending").order("created_at").limit(30),
     supabase.from("reports").select("id, reason, target_type, target_id, created_at").eq("status", "pending").order("created_at").limit(30),
+    supabase.from("plant_edit_proposals").select("id, plant_id, proposed_changes, note, created_at").eq("status", "pending").order("created_at").limit(30),
+    supabase.from("plants").select("id, common_name, scientific_name, type, description, created_at").eq("status", "pending").order("created_at").limit(30),
   ]);
   if (experiencesResult.error) throw experiencesResult.error;
   if (mediaResult.error) throw mediaResult.error;
   if (reportsResult.error) throw reportsResult.error;
+  if (plantProposalsResult.error) throw plantProposalsResult.error;
+  if (pendingPlantsResult.error) throw pendingPlantsResult.error;
+
+  const proposalPlantIds = [
+    ...new Set(plantProposalsResult.data.map((proposal) => proposal.plant_id)),
+  ];
+  const { data: proposalPlants, error: proposalPlantsError } = proposalPlantIds.length
+    ? await supabase
+        .from("plants")
+        .select("id, common_name")
+        .in("id", proposalPlantIds)
+    : { data: [], error: null };
+  if (proposalPlantsError) throw proposalPlantsError;
+  const plantNames = new Map(
+    (proposalPlants ?? []).map((plant) => [plant.id, plant.common_name]),
+  );
+  const plantEditProposals = plantProposalsResult.data.map((proposal) => ({
+    id: proposal.id,
+    proposed_changes: proposal.proposed_changes,
+    note: proposal.note,
+    created_at: proposal.created_at,
+    plant_name: plantNames.get(proposal.plant_id) ?? "Planta",
+  }));
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-12 pb-28 sm:px-6 lg:pb-12">
@@ -27,6 +52,8 @@ async function ModerationDashboard() {
           experiences={experiencesResult.data}
           media={mediaResult.data}
           reports={reportsResult.data}
+          plantEditProposals={plantEditProposals}
+          pendingPlants={pendingPlantsResult.data}
           users={[]}
           canManageUsers={false}
         />

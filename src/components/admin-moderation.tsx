@@ -1,31 +1,48 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 import type {
   ContentStatus,
   ExperienceRow,
   MediaRow,
+  PlantEditProposalRow,
+  PlantRow,
   ProfileRow,
   ReportRow,
   UserRole,
 } from "@/types/database";
 
+type PlantEditProposalPreview = Pick<
+  PlantEditProposalRow,
+  "id" | "proposed_changes" | "note" | "created_at"
+> & { plant_name: string };
+type PendingPlantProposal = Pick<
+  PlantRow,
+  "id" | "common_name" | "scientific_name" | "type" | "description" | "created_at"
+>;
+
 interface AdminModerationProps {
   experiences: Pick<ExperienceRow, "id" | "title" | "created_at">[];
   media: Pick<MediaRow, "id" | "url" | "alt_text" | "created_at">[];
   reports: Pick<ReportRow, "id" | "reason" | "target_type" | "target_id" | "created_at">[];
+  plantEditProposals?: PlantEditProposalPreview[];
+  pendingPlants?: PendingPlantProposal[];
   users: Pick<ProfileRow, "id" | "username" | "role">[];
   canManageUsers: boolean;
 }
 
-export function AdminModeration({ experiences, media, reports, users, canManageUsers }: AdminModerationProps) {
+export function AdminModeration({ experiences, media, reports, plantEditProposals = [], pendingPlants = [], users, canManageUsers }: AdminModerationProps) {
+  const tPlants = useTranslations("plantModeration");
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [experienceRows, setExperienceRows] = useState(experiences);
   const [mediaRows, setMediaRows] = useState(media);
   const [reportRows, setReportRows] = useState(reports);
+  const [plantEditProposalRows, setPlantEditProposalRows] = useState(plantEditProposals);
+  const [pendingPlantRows, setPendingPlantRows] = useState(pendingPlants);
   const [userRows, setUserRows] = useState(users);
 
   async function moderateExperience(id: string, status: ContentStatus) {
@@ -59,6 +76,42 @@ export function AdminModeration({ experiences, media, reports, users, canManageU
       setNotice("Estado de imagen actualizado.");
     } catch (actionError) {
       setError(actionError instanceof Error ? actionError.message : "No se pudo moderar la imagen.");
+    } finally {
+      setPendingAction(null);
+    }
+  }
+
+  async function reviewPlantEditProposal(id: string, approve: boolean) {
+    setPendingAction(id);
+    setError(null);
+    try {
+      const { error: reviewError } = await createClient().rpc(
+        "review_plant_edit_proposal",
+        { p_proposal_id: id, p_approve: approve },
+      );
+      if (reviewError) throw reviewError;
+      setPlantEditProposalRows((items) => items.filter((item) => item.id !== id));
+      setNotice(tPlants("reviewed"));
+    } catch (actionError) {
+      setError(actionError instanceof Error ? actionError.message : tPlants("error"));
+    } finally {
+      setPendingAction(null);
+    }
+  }
+
+  async function moderatePlant(id: string, status: "approved" | "rejected") {
+    setPendingAction(id);
+    setError(null);
+    try {
+      const { error: updateError } = await createClient()
+        .from("plants")
+        .update({ status })
+        .eq("id", id);
+      if (updateError) throw updateError;
+      setPendingPlantRows((items) => items.filter((item) => item.id !== id));
+      setNotice(tPlants("reviewed"));
+    } catch (actionError) {
+      setError(actionError instanceof Error ? actionError.message : tPlants("error"));
     } finally {
       setPendingAction(null);
     }
@@ -174,6 +227,51 @@ export function AdminModeration({ experiences, media, reports, users, canManageU
             </li>
           ))}
           {reportRows.length === 0 && <li className="text-sm text-muted-foreground">Sin reportes pendientes.</li>}
+        </ul>
+      </section>
+
+      <section>
+        <h2 className="font-serif text-2xl font-bold">{tPlants("newTitle")} ({pendingPlantRows.length})</h2>
+        <ul className="mt-3 space-y-3">
+          {pendingPlantRows.map((plant) => (
+            <li key={plant.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
+              <div>
+                <h3 className="font-semibold">{plant.common_name}</h3>
+                {plant.scientific_name && <p className="text-sm italic text-muted-foreground">{plant.scientific_name}</p>}
+                <p className="mt-1 text-sm">{plant.type}</p>
+                {plant.description && <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{plant.description}</p>}
+              </div>
+              <div className="flex gap-2">
+                <button disabled={pendingAction === plant.id} onClick={() => void moderatePlant(plant.id, "approved")} className="rounded-full bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">{tPlants("approve")}</button>
+                <button disabled={pendingAction === plant.id} onClick={() => void moderatePlant(plant.id, "rejected")} className="rounded-full border border-border px-4 py-2 text-sm font-semibold">{tPlants("reject")}</button>
+              </div>
+            </li>
+          ))}
+          {pendingPlantRows.length === 0 && <li className="text-sm text-muted-foreground">{tPlants("noNew")}</li>}
+        </ul>
+      </section>
+
+      <section>
+        <h2 className="font-serif text-2xl font-bold">{tPlants("editsTitle")} ({plantEditProposalRows.length})</h2>
+        <ul className="mt-3 space-y-3">
+          {plantEditProposalRows.map((proposal) => (
+            <li key={proposal.id} className="rounded-2xl border border-border bg-card p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h3 className="font-semibold">{proposal.plant_name}</h3>
+                  <pre className="mt-2 max-w-3xl whitespace-pre-wrap break-words rounded-xl bg-muted p-3 text-xs">
+                    {JSON.stringify(proposal.proposed_changes, null, 2)}
+                  </pre>
+                  {proposal.note && <p className="mt-2 text-sm text-muted-foreground">{proposal.note}</p>}
+                </div>
+                <div className="flex gap-2">
+                  <button disabled={pendingAction === proposal.id} onClick={() => void reviewPlantEditProposal(proposal.id, true)} className="rounded-full bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">{tPlants("approve")}</button>
+                  <button disabled={pendingAction === proposal.id} onClick={() => void reviewPlantEditProposal(proposal.id, false)} className="rounded-full border border-border px-4 py-2 text-sm font-semibold">{tPlants("reject")}</button>
+                </div>
+              </div>
+            </li>
+          ))}
+          {plantEditProposalRows.length === 0 && <li className="text-sm text-muted-foreground">{tPlants("noEdits")}</li>}
         </ul>
       </section>
 

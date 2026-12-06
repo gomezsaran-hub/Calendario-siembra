@@ -65,6 +65,10 @@ export interface PlantRow {
   days_to_harvest: number | null;
   water: string | null;
   light: string | null;
+  soil_type: string | null;
+  common_pests: string[];
+  alternative_names: string[];
+  moon_group: "leaf" | "fruit" | "root" | "flower" | "general";
   status: ContentStatus;
   proposed_by: string | null;
   created_at: string;
@@ -78,6 +82,8 @@ export interface PlantRegionRow {
   hemisphere: "north" | "south" | "tropical";
   sowing_months: number[];
   harvest_months: number[];
+  sowing_seasons: ("dry" | "rainy")[];
+  harvest_seasons: ("dry" | "rainy")[];
   created_at: string;
   updated_at: string;
 }
@@ -153,9 +159,32 @@ export interface CalendarEventRow {
   id: string;
   user_id: string;
   plant_id: string | null;
-  event_type: "sow" | "water" | "harvest" | "other";
+  event_type: "sow" | "water" | "transplant" | "fertilize" | "harvest" | "other";
   event_date: string;
   notes: string | null;
+  completed: boolean;
+  repeat_every_days: number | null;
+  repeat_until: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PlantFavoriteRow {
+  id: string;
+  user_id: string;
+  plant_id: string;
+  created_at: string;
+}
+
+export interface PlantEditProposalRow {
+  id: string;
+  plant_id: string;
+  proposed_by: string;
+  proposed_changes: Json;
+  note: string | null;
+  status: "pending" | "approved" | "rejected";
+  reviewed_by: string | null;
+  reviewed_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -248,6 +277,8 @@ export interface Database {
       plants: Table<PlantRow>;
       plant_regions: Table<PlantRegionRow>;
       plant_companions: Table<PlantCompanionRow>;
+      plant_favorites: Table<PlantFavoriteRow>;
+      plant_edit_proposals: Table<PlantEditProposalRow>;
       experiences: Table<ExperienceRow>;
       comments: Table<CommentRow>;
       reactions: Table<ReactionRow>;
@@ -293,6 +324,14 @@ export interface Database {
           image_alt_text: string | null;
           vote_count: number;
         }[];
+      };
+      get_public_plant_experience_counts: {
+        Args: Record<string, never>;
+        Returns: { plant_id: string; experience_count: number }[];
+      };
+      review_plant_edit_proposal: {
+        Args: { p_proposal_id: string; p_approve: boolean };
+        Returns: undefined;
       };
     };
     Enums: Record<string, never>;
