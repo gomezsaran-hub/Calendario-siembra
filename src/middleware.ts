@@ -27,8 +27,8 @@ export async function middleware(request: NextRequest) {
   const { locale, path } = getLocalizedPath(pathname);
   const authRoute = path === "auth" || path.startsWith("auth/");
   const protectedRoute =
-    path === "comunidad" ||
-    path.startsWith("comunidad/") ||
+    path === "comunidad/nueva" ||
+    path.startsWith("comunidad/nueva/") ||
     path === "perfil" ||
     path === "calendario/personal" ||
     path === "admin" ||

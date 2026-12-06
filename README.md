@@ -105,6 +105,21 @@ Los buckets `avatars`, `experience-photos` y `plant-images` son públicos para l
 - Después de ejecutar `supabase/seed.sql`, ejecuta también `supabase/seed_phase4.sql` desde **SQL Editor** para agregar 40 cultivos internacionales y sus regiones/relaciones de forma idempotente. El catálogo queda con al menos 90 plantas si ya se cargó el seed base.
 - Para comprobarlo manualmente, visita `/es/plantas` y `/en/plantas`, busca con y sin tildes, combina filtros, abre una ficha y envía una propuesta. Con una cuenta, crea/edita/completa eventos, activa recordatorios, exporta el `.ics` y verifica que una cuenta común no pueda revisar propuestas ajenas ni abrir `/{locale}/moderacion`.
 
+## Fase 5: comunidad
+
+- `/es/comunidad` y `/en/comunidad` muestran experiencias aprobadas con búsqueda sin tildes, filtros combinables, orden, paginación progresiva y una vista reducida para visitantes. Las fichas públicas `/comunidad/{id}` permiten compartir, reaccionar, guardar favoritos y comentar; los autores pueden editar o borrar sus experiencias.
+- `/comunidad/nueva` requiere sesión. La fase lunar se calcula desde la fecha de siembra, se admiten hasta seis imágenes con texto alternativo y atribución, y el umbral configurable de experiencias aprobadas determina si una publicación nueva queda pendiente. Editar el texto o las imágenes de una experiencia aprobada la devuelve a revisión.
+- Los comentarios admiten respuestas de un nivel y tienen límite de frecuencia. Perfiles públicos `/comunidad/usuarios/{username}` muestran únicamente el nombre, avatar, país aproximado, biografía, nivel, insignias y experiencias aprobadas. El perfil propio reúne experiencias, favoritos y comentarios.
+- Las notificaciones privadas se cargan al abrir el menú y actualizan el contador cada minuto; no se usa Supabase Realtime ni Web Push. Las normas están en `/normas`. La moderación de reportes y contenido queda en `/moderacion`, y las mutaciones siguen usando las políticas RLS/auditoría.
+- Para aplicar los cambios de esquema, ejecuta la migración nueva `supabase/migrations/20261205211100_phase5_community.sql` con:
+
+  ```bash
+  npx supabase db push --remote
+  ```
+
+- No hay seed nuevo para esta fase; no vuelvas a ejecutar ningún seed por Fase 5. Para una revisión manual de RLS, reemplaza los UUID indicados y ejecuta `supabase/tests/rls_phase5.sql` en SQL Editor. Los RPC de feed, comentarios, contadores y estadísticas lunares usan `SECURITY DEFINER` con `search_path` fijo y solo exponen datos públicos o agregados.
+- Para probar: visita `/es/comunidad` y `/en/comunidad` como visitante y con sesión; crea una experiencia con imágenes, reacciona, comenta/responde, guarda favoritos, comparte y edita/elimina una publicación propia. Comprueba el perfil público, las pestañas de perfil, el contador de notificaciones y el flujo de reportes con una cuenta moderadora. Las cuentas nuevas deben quedar en revisión según el umbral.
+
 ## PWA
 
 El service worker se desactiva en desarrollo. Para probar instalación y comportamiento de producción:

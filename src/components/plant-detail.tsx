@@ -94,6 +94,7 @@ export function PlantDetail({
   companions,
   tips,
   experiences,
+  phaseStats,
   userId,
   isFavorite,
 }: {
@@ -102,6 +103,11 @@ export function PlantDetail({
   companions: Companion[];
   tips: PlantTip[];
   experiences: PublicExperience[];
+  phaseStats: Array<{
+    moon_phase_at_sowing: string;
+    total_count: number;
+    success_count: number;
+  }>;
   userId: string | null;
   isFavorite: boolean;
 }) {
@@ -147,13 +153,14 @@ export function PlantDetail({
       const supabase = createClient();
       const result = favorite
         ? await supabase
-            .from("plant_favorites")
+            .from("favorites")
             .delete()
+            .eq("entity_type", "plant")
             .eq("plant_id", plant.id)
             .eq("user_id", userId)
         : await supabase
-            .from("plant_favorites")
-            .insert({ plant_id: plant.id, user_id: userId });
+            .from("favorites")
+            .insert({ entity_type: "plant", plant_id: plant.id, user_id: userId });
       if (result.error) throw result.error;
       setFavorite(!favorite);
       setNotice(!favorite ? t("saved") : "");
@@ -188,16 +195,6 @@ export function PlantDetail({
     } finally {
       setPendingAction(false);
     }
-  }
-
-  const phaseStats = new Map<string, { total: number; success: number }>();
-  for (const experience of experiences) {
-    const phase = experience.moon_phase_at_sowing;
-    if (!phase) continue;
-    const stats = phaseStats.get(phase) ?? { total: 0, success: 0 };
-    stats.total += 1;
-    if (experience.result === "success") stats.success += 1;
-    phaseStats.set(phase, stats);
   }
 
   return (
@@ -365,24 +362,27 @@ export function PlantDetail({
 
       <section className="mt-10">
         <h2 className="font-serif text-2xl font-bold">{t("experiences")}</h2>
-        {phaseStats.size > 0 && (
+        {phaseStats.length > 0 && (
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {[...phaseStats.entries()].map(([phase, stats]) => (
-              <div key={phase} className="rounded-2xl border border-border bg-card p-4">
-                <p className="font-semibold">
-                  {phaseKeys[phase]
-                    ? tMoon(phaseKeys[phase] as Parameters<typeof tMoon>[0])
-                    : phase}
-                </p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {t("successRate", {
-                    percent: Math.round((stats.success / stats.total) * 100),
-                    count: stats.total,
-                  })}
-                </p>
-                {stats.total < 5 && <p className="mt-2 text-xs text-muted-foreground">{t("fewData")}</p>}
-              </div>
-            ))}
+            {phaseStats.map((stats) => {
+              const percent = Math.round((stats.success_count / stats.total_count) * 100);
+              return (
+                <div key={stats.moon_phase_at_sowing} className="rounded-2xl border border-border bg-card p-4">
+                  <p className="font-semibold">
+                    {phaseKeys[stats.moon_phase_at_sowing]
+                      ? tMoon(phaseKeys[stats.moon_phase_at_sowing] as Parameters<typeof tMoon>[0])
+                      : stats.moon_phase_at_sowing}
+                  </p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {t("successRate", { percent, count: stats.total_count })}
+                  </p>
+                  <div aria-hidden="true" className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
+                    <div className="h-full rounded-full bg-primary" style={{ width: `${percent}%` }} />
+                  </div>
+                  {stats.total_count < 5 && <p className="mt-2 text-xs text-muted-foreground">{t("fewData")}</p>}
+                </div>
+              );
+            })}
           </div>
         )}
         <ul className="mt-4 space-y-3">

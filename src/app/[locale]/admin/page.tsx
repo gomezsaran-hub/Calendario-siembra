@@ -13,7 +13,7 @@ async function AdminDashboard() {
     supabase.from("profiles").select("id, username, role", { count: "exact" }).order("created_at", { ascending: false }).limit(50),
     supabase.from("experiences").select("id, title, created_at", { count: "exact" }).eq("status", "pending").order("created_at").limit(30),
     supabase.from("media").select("id, url, alt_text, created_at", { count: "exact" }).eq("status", "pending").order("created_at").limit(30),
-    supabase.from("reports").select("id, reason, target_type, target_id, created_at", { count: "exact" }).eq("status", "pending").order("created_at").limit(30),
+    supabase.from("reports").select("id, reason, note, target_type, target_id, created_at", { count: "exact" }).eq("status", "pending").order("created_at").limit(30),
   ]);
   if (usersResult.error) throw usersResult.error;
   if (experiencesResult.error) throw experiencesResult.error;
