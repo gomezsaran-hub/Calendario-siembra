@@ -1,12 +1,13 @@
 "use client";
 
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "@/i18n/navigation";
 
 export function LanguageSwitcher() {
   const locale = useLocale();
+  const t = useTranslations("common");
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -27,7 +28,7 @@ export function LanguageSwitcher() {
   }, [locale, localeToRefresh, router]);
 
   return (
-    <div className="flex rounded-full border border-border bg-card p-1" aria-label="Idioma">
+    <div id="language-switcher" className="flex rounded-full border border-border bg-card p-1" aria-label={t("language")}>
       {(["es", "en"] as const).map((item) => (
         <button
           key={item}

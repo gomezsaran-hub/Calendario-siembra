@@ -76,6 +76,20 @@ Abre `http://localhost:3000/es`. Las rutas de comunidad, perfil, calendario pers
 
 Los buckets `avatars`, `experience-photos` y `plant-images` son públicos para lectura y limitan escrituras a la carpeta del usuario autenticado. `ImagePicker` comprime imágenes en el navegador y permite subir una imagen, enlazar una URL HTTPS o seleccionar un avatar original de `public/avatars`. Antes de elegir una imagen se solicita confirmar el derecho de uso; el crédito es opcional. En la comunidad se pueden reportar imágenes; los moderadores pueden ocultarlas y resolver el reporte desde `/moderacion`.
 
+## Fase 3: inicio, luna, clima y ubicación
+
+- La pantalla pública `/es` y `/en` reúne la fase lunar actual y las próximas lunas llena y nueva, clima, recomendaciones estacionales, consejo y refrán del día, experiencias aprobadas, datos agregados y plantas destacadas.
+- Las recomendaciones usan `plants` y `plant_regions`, la estación del hemisferio, la fase lunar sugerida y condiciones meteorológicas. Las indicaciones lunares son una tradición agrícola, no una garantía.
+- El clima se obtiene de Open-Meteo sin clave propia. La ruta `/api/weather?lat=41.4&lon=-3.7` valida coordenadas, consulta las condiciones actuales y el pronóstico de siete días; las solicitudes habituales se almacenan en caché durante 10 minutos. `/es/clima` muestra el detalle.
+- La ubicación es opcional. Sin sesión se guarda localmente; con sesión se guarda en el perfil con coordenadas redondeadas a dos decimales. No se publica y se puede quitar desde la pantalla. La búsqueda de ciudades usa `/api/geocoding` y Open-Meteo.
+- Para desplegar los nuevos campos y funciones públicas seguras, vincula primero el proyecto con `npx supabase link --project-ref <project-ref>` y ejecuta:
+
+  ```bash
+  npx supabase db push --remote
+  ```
+
+- La migración `supabase/migrations/20261205023200_phase3_location_and_public_metrics.sql` agrega los datos de ubicación y RPCs que devuelven únicamente contadores y vistas previas limitadas a experiencias aprobadas. El service worker usa NetworkFirst para HTML, NetworkOnly para las demás APIs/RSC y caché de 10 minutos únicamente para el clima.
+
 ## PWA
 
 El service worker se desactiva en desarrollo. Para probar instalación y comportamiento de producción:

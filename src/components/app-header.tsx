@@ -1,4 +1,4 @@
-import { CalendarDays, House, Leaf, Users } from "lucide-react";
+import { CalendarDays, CloudSun, House, Leaf, Users } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { hasSupabaseEnv } from "@/lib/supabase/env";
@@ -24,7 +24,7 @@ export async function AppHeader({ locale }: { locale: "es" | "en" }) {
 
       user = {
         id: authData.user.id,
-        username: profile?.username ?? authData.user.email ?? "Cultivador",
+        username: profile?.username ?? authData.user.email ?? t("grower"),
         avatarUrl: profile?.avatar_url ?? null,
         isAdmin: profile?.role === "admin",
       };
@@ -33,6 +33,7 @@ export async function AppHeader({ locale }: { locale: "es" | "en" }) {
 
   const links = [
     { href: "/", label: t("explore"), icon: House },
+    { href: "/clima", label: t("weather"), icon: CloudSun },
     { href: "/plantas", label: t("plants"), icon: Leaf },
     { href: "/calendario", label: t("calendar"), icon: CalendarDays },
     { href: "/comunidad", label: t("community"), icon: Users },
