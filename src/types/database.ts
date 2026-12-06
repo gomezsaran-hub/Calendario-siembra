@@ -31,7 +31,9 @@ export interface ProfileRow {
   avatar_alt_text: string | null;
   avatar_type: "upload" | "external" | "gallery";
   avatar_source: ImageSource | null;
+  city: string | null;
   country_code: string | null;
+  region: string | null;
   bio: string | null;
   latitude: number | null;
   longitude: number | null;
@@ -273,6 +275,25 @@ export interface Database {
     Functions: {
       is_admin: { Args: Record<string, never>; Returns: boolean };
       is_moderator: { Args: Record<string, never>; Returns: boolean };
+      get_community_stats: {
+        Args: Record<string, never>;
+        Returns: { users: number; experiences: number; plants: number }[];
+      };
+      get_public_experience_previews: {
+        Args: { max_results?: number };
+        Returns: {
+          id: string;
+          title: string;
+          body_preview: string;
+          plant_name: string;
+          result: string;
+          moon_phase_at_sowing: string | null;
+          moon_illumination: number | null;
+          image_url: string | null;
+          image_alt_text: string | null;
+          vote_count: number;
+        }[];
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
